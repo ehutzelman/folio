@@ -391,8 +391,16 @@ ApplicationWindow {
                 function onChanged() { flick.contentY = 0 }
             }
 
+            // Copy the selection while the preview keeps keyboard focus for navigation.
+            Shortcut {
+                sequences: [StandardKey.Copy]
+                enabled: !win.helpVisible && body.selectionStart !== body.selectionEnd
+                onActivated: body.copy()
+            }
+
             TextEdit {
                 id: body
+                objectName: "previewText"
                 width: Math.min(flick.width - 96, win.viewer === "markdown" ? 820 : 1200)
                 x: (flick.width - width) / 2
                 y: 36
