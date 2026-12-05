@@ -3455,21 +3455,30 @@ private slots:
         std::unique_ptr<QObject> root(component.create());
         QVERIFY2(root, qPrintable(component.errorString()));
         auto *window = qobject_cast<QQuickWindow *>(root.get());
+        QVERIFY(window);
+        window->requestActivate();
         QVERIFY(QTest::qWaitForWindowActive(window));
-        QTRY_VERIFY(window->findChild<QQuickItem *>("previewText"));
-        auto *body = window->findChild<QQuickItem *>("previewText");
+        QQuickItem *body = nullptr;
+        QTRY_VERIFY((body = window->findChild<QQuickItem *>("previewText")) != nullptr);
         QTRY_COMPARE(body->property("text").toString(), QString("before selected after"));
         QVERIFY(QMetaObject::invokeMethod(body, "select", 7, 15));
         QVERIFY(!body->hasActiveFocus());
 
         auto *clipboard = QGuiApplication::clipboard();
         clipboard->setText("previous clipboard contents");
+        window->setProperty("helpVisible", true);
+        QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCoreApplication::processEvents();
+        QCOMPARE(clipboard->text(), QString("previous clipboard contents"));
+
+        window->setProperty("helpVisible", false);
         QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
         QTRY_COMPARE(clipboard->text(), QString("selected"));
         QVERIFY(!body->hasActiveFocus());
 
         QVERIFY(QMetaObject::invokeMethod(body, "deselect"));
         QTest::keyClick(window, Qt::Key_C, Qt::ControlModifier);
+        QCoreApplication::processEvents();
         QCOMPARE(clipboard->text(), QString("selected"));
     }
 
